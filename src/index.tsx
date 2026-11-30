@@ -485,8 +485,8 @@ function Agent(props: {
           </text>
         </box>
         <Show when={!props.current}>
-          <box flexShrink={0} marginLeft={1} onMouseDown={() => context.ui.router.navigate({ type: "session", sessionID: props.session.id })}>
-            <text fg={theme().hue.interactive[200]} wrapMode="none">[view]</text>
+          <box flexShrink={0} flexGrow={0} width={6} marginLeft={1} onMouseDown={() => context.ui.router.navigate({ type: "session", sessionID: props.session.id })}>
+            <text fg={theme().hue.interactive[200]} wrapMode="none" flexShrink={0}>[view]</text>
           </box>
         </Show>
       </box>
