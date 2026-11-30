@@ -466,11 +466,13 @@ function Agent(props: {
           gap={1}
           onMouseDown={() => props.tracker.toggleExpanded(props.session.id, false)}
         >
-          <text fg={state().color}>{indicator()}</text>
-          <text fg={agentColor()}>{icon()}</text>
+          <text width={2} fg={agentColor()}>
+            <b>{icon()}</b>
+          </text>
           <text fg={agentColor()}>
             <b>[{agentName(props.session)}]</b>
           </text>
+          <text fg={state().color}>{indicator()}</text>
           <text fg={state().color}>{stateAbbr()}</text>
           <text fg={theme().text.muted}>
             {ctx() !== undefined ? formatTokens(ctx()!) : "-"}{" "}
