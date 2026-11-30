@@ -35,6 +35,7 @@
     "tui.js"
   ],
   "scripts": {
+    "test": "node --test",
     "build": "bun run script/build.mjs",
     "install:agents": "node ./script/install-agents.mjs",
     "postinstall": "node ./script/install-agents.mjs",

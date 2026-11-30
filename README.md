@@ -10,7 +10,7 @@
   <a href="https://github.com/BlackMix/opencode-agents-monitor-sidebar-v3/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" /></a>
 </p>
 <p align="center">
-  English | <a href="README.zh-CN.md">中文</a>
+  English | <a href="README.zh-CN.md">中文</a> | <a href="README.pt-BR.md">Português (Brasil)</a>
 </p>
 
 ---
@@ -86,6 +86,80 @@ node script/install-agents.mjs --force
 ```
 
 Agents defined in a project's `.opencode/agents/` still take precedence over these global copies.
+
+### Custom agent icons and colors
+
+Every agent can have its own icon and color in its Markdown YAML frontmatter. This works for primary agents and subagents, for global definitions, and for project-local definitions. Matching uses the **full agent id** (for example `team/reviewer`), not a truncated display name, and agents are not limited to 8 entries.
+
+```markdown
+---
+name: reviewer
+mode: subagent
+color: "#ff6b6b"
+icon: "U+F00C" # any Nerd Fonts glyph, Unicode scalar, or emoji
+---
+
+You review changes...
+```
+
+You can also put the icon in a YAML comment, read from the raw frontmatter because conventional YAML parsers drop comments:
+
+```markdown
+---
+name: reviewer
+color: "#ff6b6b"
+# icon: "U+1F680"
+---
+```
+
+A real `icon:` key wins over `# icon:`. `color` uses native OpenCode hex color syntax (`#RRGGBB`, e.g. `#ff6b6b`; `#RGB` such as `#f6b` is accepted and normalized). `icon` accepts a literal Unicode/emoji string, a Nerd Fonts glyph, `U+XXXX`, `U+XXXXXX`, `\uXXXX`, `\u{XXXXXX}`, or `\UXXXXXXXX`. `U+XXXX` is converted with `String.fromCodePoint`. Invalid colors and invalid Unicode values fall back to the default color/icon instead of breaking rendering.
+
+Defaults: icon `•`, and the plugin's existing theme-derived name color. The custom color applies to **both the icon and the agent name**; the activity indicator (`-`, `.`, `o`, `O`, `!`) keeps its independent state color.
+
+Directories scanned recursively, including nested subdirectories:
+
+- Global: `~/.config/opencode/agents/` (or `$XDG_CONFIG_HOME/opencode/agents/`)
+- Project-local: `<project>/.opencode/agents/`
+
+Project-local agent definitions override global definitions with the same full id. Subdirectories become part of the id, e.g. `.opencode/agents/team/reviewer.md` -> `team/reviewer`. A project-local definition is used as-is; an unset `icon`/`color` falls back to defaults, not to the global file. No synchronous disk read happens per render: identities are cached in memory and re-scanned asynchronously when agent files change.
+
+Visual demo:
+
+```text
+Agents
+Primary
+  o [my-primary-agent] think 12k 00:08
+Sub Agents
+  \ue000 [team/reviewer] done 8k 00:03    custom icon + name color; state stays green
+  • [team/architect] idle - -             default icon + name color; state stays muted
+```
+
+#### Nerd Fonts
+
+Custom Nerd Fonts icons require a terminal whose font includes Nerd Fonts patches. Install a patched font such as **JetBrainsMono Nerd Font** and select it in your terminal:
+
+- **macOS:** `brew install --cask font-jetbrains-mono-nerd-font`
+- **Debian/Ubuntu:** `sudo apt install fonts-jetbrains-mono-nerd-font`
+- **Windows / any platform:** download `JetBrainsMono.zip` from <https://www.nerdfonts.com/font-downloads>, install the font, then choose `JetBrainsMono NF` / `JetBrainsMono Nerd Font` in your terminal.
+- Font browser: <https://www.nerdfonts.com/cheat-sheet>
+
+```markdown
+---
+name: reviewer
+color: "#ff6b6b"
+icon: "\uE000"      # Nerd Fonts glyph
+# icon: "U+E000"   # same idea via U+XXXX
+---
+```
+
+If your terminal does **not** have Nerd Fonts, disable Nerd Fonts and choose a safe fallback. Unicode/emoji icons still render; only Nerd Fonts private-use glyphs are replaced.
+
+```bash
+OPENCODE_AGENTS_MONITOR_NERD_FONTS=false opencode
+OPENCODE_AGENTS_MONITOR_NERD_FONTS_FALLBACK='*' opencode
+```
+
+The fallback option can also be passed to the plugin as `nerdFonts: false` and `nerdFontsFallback: "*"` when your TUI plugin host forwards plugin options. Defaults: Nerd Fonts enabled, fallback `*`.
 
 #### From npm
 

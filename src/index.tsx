@@ -8,6 +8,17 @@ import type {
 import { Plugin, usePlugin } from "@opencode/plugin/tui"
 import { createEffect, createMemo, createRoot, createSignal, For, onCleanup, Show } from "solid-js"
 import { installAgents } from "../script/install-agents.mjs"
+import {
+  AgentIdentityStore,
+  agentIdForSession,
+  agentName,
+  DEFAULT_AGENT_ICON,
+  DEFAULT_NERD_FONTS_FALLBACK,
+  globalAgentsDirectory,
+  parseIcon,
+  projectAgentsDirectory,
+  type AgentIdentityStoreOptions,
+} from "./agent-identity"
 
 type Context = ReturnType<typeof usePlugin>
 
@@ -45,11 +56,9 @@ type Tracker = {
   setHistoryPage: (sessionID: string, page: number) => void
 }
 
-function agentName(session: SessionInfo) {
-  const hit = (session.title ?? "").match(/\(@([^\s()]+)\s+subagent\)\s*$/)
-  const name = hit?.[1] ?? session.agent ?? "agent"
-  return name.length > 10 ? `${name.slice(0, 9)}~` : name
-}
+// `agentName` returns the full agent id, never a truncated display name.
+// Identity matching uses `agentIdForSession`, which reads `(@id subagent)`
+// titles and `session.agent` without truncation.
 
 function agentDesc(session: SessionInfo) {
   const desc = (session.title ?? "").replace(/\s*\(@[^\s()]+\s+subagent\)\s*$/, "")
@@ -190,8 +199,7 @@ function createTracker(context: Context): { tracker: Tracker; dispose: () => voi
     }
 
     function agentKey(session: SessionInfo) {
-      const hit = (session.title ?? "").match(/\(@([^\s()]+)\s+subagent\)\s*$/)
-      return hit?.[1] ?? session.agent ?? "agent"
+      return agentIdForSession(session)
     }
 
     function endedAt(session: SessionInfo) {
@@ -330,6 +338,8 @@ function Agent(props: {
   primary?: boolean
   current?: boolean
   depth?: number
+  agentIdentities: AgentIdentityStore
+  agentVersion: () => number
 }) {
   const context = usePlugin()
   const theme = () => context.theme
@@ -387,6 +397,12 @@ function Agent(props: {
     const label = state().label
     return label === "thinking" || label === "tool" ? theme().text.base : theme().text.muted
   })
+  const identity = createMemo(() => {
+    props.agentVersion()
+    return props.agentIdentities.get(agentIdForSession(props.session))
+  })
+  const agentColor = createMemo(() => identity().color ?? nameColor())
+  const icon = createMemo(() => identity().icon || DEFAULT_AGENT_ICON)
   const review = createMemo(() => {
     const items = messages()
     for (let index = items.length - 1; index >= 0; index -= 1) {
@@ -451,7 +467,8 @@ function Agent(props: {
           onMouseDown={() => props.tracker.toggleExpanded(props.session.id, false)}
         >
           <text fg={state().color}>{indicator()}</text>
-          <text fg={nameColor()}>
+          <text fg={agentColor()}>{icon()}</text>
+          <text fg={agentColor()}>
             <b>[{agentName(props.session)}]</b>
           </text>
           <text fg={state().color}>{stateAbbr()}</text>
@@ -573,7 +590,7 @@ function Divider(props: { label?: string }) {
   )
 }
 
-function View(props: { tracker: Tracker; session_id: string }) {
+function View(props: { tracker: Tracker; session_id: string; agentIdentities: AgentIdentityStore; agentVersion: () => number }) {
   const context = usePlugin()
   const theme = () => context.theme
   const root = createMemo(() => props.tracker.root(props.session_id))
@@ -609,6 +626,8 @@ function View(props: { tracker: Tracker; session_id: string }) {
               session={session()}
               primary
               current={session().id === props.session_id}
+              agentIdentities={props.agentIdentities}
+              agentVersion={props.agentVersion}
             />
           )}
         </Show>
@@ -629,6 +648,8 @@ function View(props: { tracker: Tracker; session_id: string }) {
                 session={child}
                 current={child.id === props.session_id}
                 depth={props.tracker.depth(child.id)}
+                agentIdentities={props.agentIdentities}
+                agentVersion={props.agentVersion}
               />
             )}
           </For>
@@ -639,6 +660,8 @@ function View(props: { tracker: Tracker; session_id: string }) {
                 session={child}
                 current={child.id === props.session_id}
                 depth={props.tracker.depth(child.id)}
+                agentIdentities={props.agentIdentities}
+                agentVersion={props.agentVersion}
               />
             )}
           </For>
@@ -650,6 +673,8 @@ function View(props: { tracker: Tracker; session_id: string }) {
                   session={child}
                   current={child.id === props.session_id}
                   depth={props.tracker.depth(child.id)}
+                  agentIdentities={props.agentIdentities}
+                  agentVersion={props.agentVersion}
                 />
               )}
             </For>
@@ -680,6 +705,30 @@ function View(props: { tracker: Tracker; session_id: string }) {
   )
 }
 
+function readPluginOption(context: Context, key: string): unknown {
+  const anyContext = context as unknown as Record<string, any>
+  return anyContext.options?.[key] ?? anyContext.pluginOptions?.[key] ?? anyContext.plugin?.options?.[key] ?? anyContext.config?.[key]
+}
+
+function readBooleanOption(context: Context, key: string, envName: string, fallback: boolean): boolean {
+  const raw = readPluginOption(context, key) ?? process.env[envName]
+  if (raw === undefined || raw === null) return fallback
+  if (typeof raw === "boolean") return raw
+  if (typeof raw === "string") {
+    const value = raw.trim().toLowerCase()
+    if (value === "true" || value === "1" || value === "yes" || value === "on") return true
+    if (value === "false" || value === "0" || value === "no" || value === "off") return false
+  }
+  return fallback
+}
+
+function readStringOption(context: Context, key: string, envName: string, fallback: string): string {
+  const raw = readPluginOption(context, key) ?? process.env[envName]
+  if (typeof raw === "string" && raw.trim()) return raw.trim()
+  if (typeof raw === "number" && Number.isFinite(raw)) return String(raw)
+  return fallback
+}
+
 export default Plugin.define({
   id: "agents-sidebar",
   setup(context) {
@@ -699,14 +748,40 @@ export default Plugin.define({
         .catch(() => {})
     }
 
+    const projectDirectory = context.data.location.default()?.directory
+    const nerdFonts = readBooleanOption(context, "nerdFonts", "OPENCODE_AGENTS_MONITOR_NERD_FONTS", true)
+    const nerdFontsFallback =
+      parseIcon(readStringOption(context, "nerdFontsFallback", "OPENCODE_AGENTS_MONITOR_NERD_FONTS_FALLBACK", DEFAULT_NERD_FONTS_FALLBACK)) ??
+      DEFAULT_NERD_FONTS_FALLBACK
+
+    const [agentVersion, setAgentVersion] = createSignal(0)
+    const agentIdentityOptions: AgentIdentityStoreOptions = {
+      globalAgentsDir: globalAgentsDirectory(),
+      projectDirectory,
+      projectAgentsDir: projectDirectory ? projectAgentsDirectory(projectDirectory) : undefined,
+      nerdFonts,
+      nerdFontsFallback,
+      onChange: () => setAgentVersion((value) => value + 1),
+    }
+    const agentIdentities = new AgentIdentityStore(agentIdentityOptions)
+    void agentIdentities.refresh()
+
     const { tracker, dispose } = createTracker(context)
     const remove = context.ui.slot({
       append: "sidebar.content",
-      render: ({ sessionID }) => <View tracker={tracker} session_id={sessionID} />,
+      render: ({ sessionID }) => (
+        <View
+          tracker={tracker}
+          session_id={sessionID}
+          agentIdentities={agentIdentities}
+          agentVersion={agentVersion}
+        />
+      ),
     })
     return () => {
       remove()
       dispose()
+      agentIdentities.dispose()
     }
   },
 })
