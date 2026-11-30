@@ -466,13 +466,15 @@ function Agent(props: {
           gap={1}
           flexGrow={1}
           flexShrink={1}
+          flexBasis={0}
           minWidth={0}
+          justifyContent="flex-start"
           onMouseDown={() => props.tracker.toggleExpanded(props.session.id, false)}
         >
           <text width={2} fg={agentColor()} wrapMode="none" flexShrink={0}>
             <b>{icon()}</b>
           </text>
-          <text fg={agentColor()} wrapMode="none" flexShrink={1} flexGrow={1} minWidth={0}>
+          <text fg={agentColor()} wrapMode="none" flexShrink={1} minWidth={0}>
             <b>[{agentName(props.session)}]</b>
           </text>
           <text fg={state().color} wrapMode="none" flexShrink={0}>{indicator()}</text>
