@@ -484,7 +484,7 @@ function Agent(props: {
             {elapsedMs() !== undefined ? formatElapsed(elapsedMs()!) : "-"}
           </text>
         </box>
-        <box flexShrink={0} flexGrow={0} width={5} marginLeft={1} flexDirection="row" gap={1}>
+        <box flexShrink={0} flexGrow={0} width={7} marginLeft={1} flexDirection="row" gap={1}>
           <text
             fg={theme().hue.interactive[200]}
             wrapMode="none"
