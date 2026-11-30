@@ -460,28 +460,31 @@ function Agent(props: {
 
   return (
     <box marginBottom={1} marginLeft={props.primary ? 0 : Math.max(0, (props.depth ?? 1) - 1) * 2}>
-      <box flexDirection="row" justifyContent="space-between" width="100%">
+      <box flexDirection="row" justifyContent="space-between" width="100%" flexShrink={0}>
         <box
           flexDirection="row"
           gap={1}
+          flexGrow={1}
+          flexShrink={1}
+          minWidth={0}
           onMouseDown={() => props.tracker.toggleExpanded(props.session.id, false)}
         >
-          <text width={2} fg={agentColor()}>
+          <text width={2} fg={agentColor()} wrapMode="none" flexShrink={0}>
             <b>{icon()}</b>
           </text>
-          <text fg={agentColor()}>
+          <text fg={agentColor()} wrapMode="none" flexShrink={1} flexGrow={1} minWidth={0}>
             <b>[{agentName(props.session)}]</b>
           </text>
-          <text fg={state().color}>{indicator()}</text>
-          <text fg={state().color}>{stateAbbr()}</text>
-          <text fg={theme().text.muted}>
+          <text fg={state().color} wrapMode="none" flexShrink={0}>{indicator()}</text>
+          <text fg={state().color} wrapMode="none" flexShrink={0}>{stateAbbr()}</text>
+          <text fg={theme().text.muted} wrapMode="none" flexShrink={1} minWidth={0}>
             {ctx() !== undefined ? formatTokens(ctx()!) : "-"}{" "}
             {elapsedMs() !== undefined ? formatElapsed(elapsedMs()!) : "-"}
           </text>
         </box>
         <Show when={!props.current}>
-          <box onMouseDown={() => context.ui.router.navigate({ type: "session", sessionID: props.session.id })}>
-            <text fg={theme().hue.interactive[200]}>[view]</text>
+          <box flexShrink={0} marginLeft={1} onMouseDown={() => context.ui.router.navigate({ type: "session", sessionID: props.session.id })}>
+            <text fg={theme().hue.interactive[200]} wrapMode="none">[view]</text>
           </box>
         </Show>
       </box>
@@ -608,7 +611,7 @@ function View(props: { tracker: Tracker; session_id: string; agentIdentities: Ag
   })
 
   return (
-    <box marginBottom={1}>
+    <box marginBottom={1} width={48} flexShrink={0}>
       <box flexDirection="row" gap={1} onMouseDown={() => props.tracker.toggleCollapsed()}>
         <text fg={theme().text.base}>{props.tracker.collapsed() ? "▶" : "▼"}</text>
         <text fg={theme().text.base}>
