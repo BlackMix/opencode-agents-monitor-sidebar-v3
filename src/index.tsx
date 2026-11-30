@@ -459,47 +459,25 @@ function Agent(props: {
   })
 
   return (
-    <box marginBottom={1} marginLeft={props.primary ? 0 : Math.max(0, (props.depth ?? 1) - 1) * 2}>
-      <box flexDirection="row" justifyContent="space-between" width="100%" flexShrink={0}>
-        <box
-          flexDirection="row"
-          gap={1}
-          flexGrow={1}
-          flexShrink={1}
-          flexBasis={0}
-          minWidth={0}
-          justifyContent="flex-start"
-          onMouseDown={() => props.tracker.toggleExpanded(props.session.id, false)}
-        >
-          <text width={2} fg={agentColor()} wrapMode="none" flexShrink={0}>
-            <b>{icon()}</b>
-          </text>
-          <text fg={agentColor()} wrapMode="none" flexShrink={1} minWidth={0}>
-            <b>[{agentName(props.session)}]</b>
-          </text>
-          <text fg={state().color} wrapMode="none" flexShrink={0}>{indicator()}</text>
-          <text fg={state().color} wrapMode="none" flexShrink={0}>{stateAbbr()}</text>
-          <text fg={theme().text.muted} wrapMode="none" flexShrink={1} minWidth={0}>
-            {ctx() !== undefined ? formatTokens(ctx()!) : "-"}{" "}
-            {elapsedMs() !== undefined ? formatElapsed(elapsedMs()!) : "-"}
-          </text>
-        </box>
-        <box flexShrink={0} flexGrow={0} width={7} marginLeft={1} flexDirection="row" gap={1}>
-          <text
-            fg={theme().hue.interactive[200]}
-            wrapMode="none"
-            flexShrink={0}
-            onMouseDown={() => context.ui.router.navigate({ type: "session", sessionID: props.session.id })}
-          >[V]</text>
-          <text
-            fg={theme().hue.interactive[200]}
-            wrapMode="none"
-            flexShrink={0}
-            onMouseDown={() => {
-              void context.client.session.remove({ sessionID: props.session.id }).catch(() => {})
-            }}
-          >[X]</text>
-        </box>
+    <box marginBottom={1}>
+      <box
+        flexDirection="row"
+        gap={1}
+        width="100%"
+        onMouseDown={() => props.tracker.toggleExpanded(props.session.id, false)}
+      >
+        <text width={2} fg={agentColor()} wrapMode="none">
+          <b>{icon()}</b>
+        </text>
+        <text fg={agentColor()} wrapMode="none">
+          <b>[{agentName(props.session)}]</b>
+        </text>
+        <text fg={state().color} wrapMode="none">{indicator()}</text>
+        <text fg={state().color} wrapMode="none">{stateAbbr()}</text>
+        <text fg={theme().text.muted} wrapMode="none">
+          {ctx() !== undefined ? formatTokens(ctx()!) : "-"}{" "}
+          {elapsedMs() !== undefined ? formatElapsed(elapsedMs()!) : "-"}
+        </text>
       </box>
       <Show when={!props.primary}>
         <text fg={theme().text.muted}>  {agentDesc(props.session)}</text>
@@ -523,6 +501,24 @@ function Agent(props: {
         <text fg={theme().text.muted}>  model: {model()}</text>
         <text fg={theme().text.muted}>  tool: {tool() ? toolSummary(tool()!) : "-"}</text>
         <text fg={theme().text.muted}>  cost: {money.format(props.session.cost ?? 0)}</text>
+        <box flexDirection="row" gap={1} paddingLeft={2}>
+          <text fg={theme().text.muted} wrapMode="none">Ver:</text>
+          <text
+            fg={theme().hue.interactive[200]}
+            wrapMode="none"
+            onMouseDown={() => context.ui.router.navigate({ type: "session", sessionID: props.session.id })}
+          >[V]</text>
+        </box>
+        <box flexDirection="row" gap={1} paddingLeft={2}>
+          <text fg={theme().text.muted} wrapMode="none">Excluir:</text>
+          <text
+            fg={theme().hue.interactive[200]}
+            wrapMode="none"
+            onMouseDown={() => {
+              void context.client.session.remove({ sessionID: props.session.id }).catch(() => {})
+            }}
+          >[X]</text>
+        </box>
       </Show>
     </box>
   )
