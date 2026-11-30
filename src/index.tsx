@@ -484,11 +484,22 @@ function Agent(props: {
             {elapsedMs() !== undefined ? formatElapsed(elapsedMs()!) : "-"}
           </text>
         </box>
-        <Show when={!props.current}>
-          <box flexShrink={0} flexGrow={0} width={6} marginLeft={1} onMouseDown={() => context.ui.router.navigate({ type: "session", sessionID: props.session.id })}>
-            <text fg={theme().hue.interactive[200]} wrapMode="none" flexShrink={0}>[view]</text>
-          </box>
-        </Show>
+        <box flexShrink={0} flexGrow={0} width={5} marginLeft={1} flexDirection="row" gap={1}>
+          <text
+            fg={theme().hue.interactive[200]}
+            wrapMode="none"
+            flexShrink={0}
+            onMouseDown={() => context.ui.router.navigate({ type: "session", sessionID: props.session.id })}
+          >[V]</text>
+          <text
+            fg={theme().hue.interactive[200]}
+            wrapMode="none"
+            flexShrink={0}
+            onMouseDown={() => {
+              void context.client.session.remove({ sessionID: props.session.id }).catch(() => {})
+            }}
+          >[X]</text>
+        </box>
       </box>
       <Show when={!props.primary}>
         <text fg={theme().text.muted}>  {agentDesc(props.session)}</text>
