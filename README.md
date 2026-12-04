@@ -2,7 +2,7 @@
   <picture>
     <source srcset="assets/logo-dark.svg" media="(prefers-color-scheme: dark)">
     <source srcset="assets/logo-light.svg" media="(prefers-color-scheme: light)">
-    <img src="assets/logo-light.svg" alt="agents logo">
+    <img src="assets/logo-light.svg" alt="agents logo v1">
   </picture>
 </p>
 <p align="center">Keep every OpenCode agent in sight.</p>
