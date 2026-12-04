@@ -29,11 +29,11 @@ Expand an agent for its model, current tool, and cost. When you need the full st
 </p>
 <p align="center"><sub>Sub-agent done work</sub></p>
 
-### Why use it?
+## Why use it?
 
 Once a session fans out across several tasks, it becomes hard to tell what is still moving and what has already finished. The widget keeps that picture visible: active work updates in real time, the last completed run of each sub-agent stays listed with a dimmed marker, older runs move into an opt-in history section, and earlier child sessions reappear when the TUI starts.
 
-### What you get
+## What you get
 
 - **Primary agent included:** the session's main agent always appears above its sub-agents, marked `primary`
 - **Every sub-agent, at any depth:** nested sub-agents are listed too, indented under their parent
